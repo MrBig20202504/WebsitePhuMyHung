@@ -1,0 +1,147 @@
+/*!
+ * Lenis Smooth Scroll + Anchor Scroll (Child Theme Version)
+ * by ChatGPT 2025
+ */
+window.addEventListener('load', function () {
+  // Tắt smooth mặc định của browser
+  document.documentElement.style.scrollBehavior = 'auto';
+
+  // Kiểm tra Lenis đã load
+  if (typeof Lenis === 'undefined') {
+    console.warn('⚠️ Lenis chưa sẵn sàng');
+    return;
+  }
+
+  console.log('✨ Lenis smooth scroll initialized');
+
+  // Cấu hình riêng
+  // Cấu hình riêng
+  function getConfig() {
+    if (window.innerWidth < 992) {
+      return {
+        duration: 1.3, // Đã giảm từ 1.5 về 1.2
+        easing: t => 1 - Math.pow(1 - t, 2),
+        smoothWheel: true,
+        smoothTouch: true,
+        wheelMultiplier: 0.6, // Đã tăng từ 0.5 lên 0.7
+        touchMultiplier: 0.8
+      };
+    } else {
+      return {
+        duration: 2.0, // Đã giảm từ 2.2 về 1.8
+        easing: t => 1 - Math.pow(1 - t, 2),
+        smoothWheel: true,
+        smoothTouch: true,
+        wheelMultiplier: 0.6, // Đã tăng từ 0.5 lên 0.7
+        touchMultiplier: 0.7
+      };
+    }
+  }
+
+  // Khởi tạo Lenis
+  const lenis = new Lenis(getConfig());
+  window.lenis = lenis;
+
+  // Animation frame
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  // Reset khi resize
+  window.addEventListener('resize', () => {
+    const mode = window.innerWidth < 992 ? 'mobile' : 'desktop';
+    if (mode !== (lenis._mode || '')) {
+      lenis.destroy();
+      const newLenis = new Lenis(getConfig());
+      window.lenis = newLenis;
+      requestAnimationFrame(function raf2(time) {
+        newLenis.raf(time);
+        requestAnimationFrame(raf2);
+      });
+      newLenis._mode = mode;
+    }
+  });
+
+  // Offset header
+  function getOffset() {
+    let off = 0;
+    const admin = document.getElementById('wpadminbar');
+    if (admin) off += admin.offsetHeight;
+    const sticky = document.querySelector('.elementor-sticky--effects, header.site-header, .e-fixed');
+    if (sticky) off += sticky.offsetHeight || 0;
+    return -off;
+  }
+
+  // Cuộn đến anchor
+  function smoothToHash(hash, push = true) {
+    if (!hash || hash === '#') return;
+    const target = document.querySelector(hash);
+    if (!target) return;
+
+    lenis.scrollTo(target, {
+      offset: getOffset(),
+      duration: window.innerWidth < 992 ? 1.4 : 1.8,
+      easing: t => 1 - Math.pow(1 - t, 2)
+    });
+
+    if (push) history.pushState(null, '', hash);
+  }
+
+  // Bắt click menu / anchor
+  // --- BẮT CLICK LINK ANCHOR, KHÔNG ĐỤNG TỚI POPUP/LIGHTBOX ---
+document.addEventListener('click', function (e) {
+  // Chỉ quan tâm tới thẻ a có hash
+  const a = e.target.closest('a[href*="#"]');
+  if (!a) return;
+
+  // ĐỂ POPUP/LIGHTBOX TỰ XỬ LÝ (KHÔNG CHẶN SỰ KIỆN)
+  // Elementor Popup: dynamic tag hoặc attribute
+  if (
+    a.hasAttribute('data-elementor-open-popup') ||
+    a.classList.contains('elementor-popup-link')
+  ) {
+    return;
+  }
+  // Các lightbox phổ biến
+  if (
+    a.classList.contains('glightbox') ||
+    a.hasAttribute('data-fancybox') ||
+    a.hasAttribute('data-lity')
+  ) {
+    return;
+  }
+
+  // Từ đây chỉ xử lý ANCHOR nội bộ cho smooth scroll
+  const url = new URL(a.getAttribute('href'), location.href);
+
+  // Khác domain → bỏ
+  if (url.origin !== location.origin) return;
+
+  // Khác path → bỏ (link sang trang khác)
+  const norm = s => s.replace(/\/+$/, '');
+  if (norm(url.pathname) !== norm(location.pathname)) return;
+
+  // Không có hash hợp lệ → bỏ
+  if (!url.hash || url.hash === '#') return;
+
+  // Smooth scroll bằng Lenis
+  e.preventDefault();   // chặn nhảy thẳng
+  e.stopPropagation();  // không lan truyền
+  smoothToHash(url.hash, true);
+}, false); // ⚠️ dùng bubbling (false) để giảm xung đột
+
+
+  // Khi load có hash
+  if (location.hash) {
+    setTimeout(() => smoothToHash(location.hash, false), 400);
+  }
+
+  // Popstate (Back/Forward)
+  window.addEventListener('popstate', () => {
+    if (location.hash) smoothToHash(location.hash, false);
+  });
+});
+
+

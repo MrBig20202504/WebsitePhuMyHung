@@ -1,0 +1,24 @@
+document.addEventListener( 'wpcf7submit', function( event ) {	
+	window.dataLayer = window.dataLayer || [];
+	window.dataLayer.push({
+		event: 'pangoTrack',
+		eventAction: "generate_lead",
+		user_data: {
+			email_address: jQuery('input[name='+field_email+']').val() || '',
+			phone_number: jQuery('input[name='+field_mobile+']').val() || '',
+			address: {
+				first_name: jQuery('input[name='+field_name+']').val() && jQuery('input[name='+field_name+']').val().split(' ').slice(0,
+					-1).join(' ') || '',
+				last_name: jQuery('input[name='+field_name+']').val() && jQuery('input[name='+field_name+']').val().split(' ').slice(-1)
+					.join(' ') || '',
+			},
+			'form_name': 'Liên hệ',
+			'cdpData': {
+				'properties': {
+					'contactReasion': jQuery('input[name=reason]').val() || '',
+					'note': jQuery('textarea[name='+field_message+']').val() || ''
+				}
+			}
+		}
+	});
+}); 

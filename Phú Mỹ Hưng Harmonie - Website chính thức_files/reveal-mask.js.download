@@ -1,0 +1,49 @@
+// The Regency — Reveal Mask Animation (repeatable by default)
+// Place this file at: /wp-content/themes/hello-elementor-child/assets/js/reveal-mask.js
+(function(){
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initReveal);
+  } else {
+    initReveal();
+  }
+
+  function initReveal(){
+    const items = document.querySelectorAll('.reveal-mask');
+    if(!items.length) return;
+
+    // helper: read delay from class e.g. delay-150
+    function getDelay(el){
+      const match = Array.from(el.classList).find(c => c.startsWith('delay-'));
+      return match ? parseInt(match.replace('delay-','')) : 0;
+    }
+
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        const el = entry.target;
+
+        if (entry.isIntersecting) {
+          // when entering viewport -> add visible after optional delay
+          const delay = getDelay(el);
+          setTimeout(()=> {
+            el.classList.add('visible');
+            // if element is marked to run once, unobserve it after show
+            if ( el.classList.contains('reveal-once') ) {
+              io.unobserve(el);
+            }
+          }, delay);
+        } else {
+          // when leaving viewport -> remove visible (so it can animate again on re-enter)
+          // but DO NOT remove if element has reveal-once class (we keep it visible)
+          if (!el.classList.contains('reveal-once')) {
+            el.classList.remove('visible');
+          }
+        }
+      });
+    }, {
+      threshold: 0.18,
+      rootMargin: '0px 0px -8% 0px'
+    });
+
+    items.forEach(el => io.observe(el));
+  }
+})();

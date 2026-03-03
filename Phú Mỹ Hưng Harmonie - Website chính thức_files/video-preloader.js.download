@@ -1,0 +1,47 @@
+document.addEventListener("DOMContentLoaded", function () {
+  const preloader = document.getElementById("video-preloader");
+  if (!preloader) return;
+
+  // 👉 Kiểm tra xem đã xem preloader trong session này chưa
+  if (sessionStorage.getItem("preloaderShown")) {
+    preloader.remove(); // Xóa ngay lập tức nếu đã xem
+    return;
+  }
+
+  const isMobile = window.innerWidth < 768;
+  const video = isMobile
+    ? preloader.querySelector(".video-mobile")
+    : preloader.querySelector(".video-desktop");
+
+  if (!video) {
+    preloader.remove();
+    return;
+  }
+
+  // Đánh dấu đã xem vào sessionStorage
+  sessionStorage.setItem("preloaderShown", "true");
+
+  // 👉 Autoplay đúng chuẩn (mobile friendly)
+  const playPromise = video.play();
+  if (playPromise !== undefined) {
+    playPromise.catch(() => {
+      // Autoplay bị block → bỏ qua preloader
+      preloader.classList.add("hide");
+      setTimeout(() => preloader.remove(), 600);
+    });
+  }
+
+  // Khi video kết thúc → fade out
+  video.addEventListener("ended", () => {
+    preloader.classList.add("hide");
+    setTimeout(() => preloader.remove(), 700);
+  });
+
+  // FAILSAFE (Tối đa 5s phải biến mất)
+  setTimeout(() => {
+    if (document.body.contains(preloader)) {
+      preloader.classList.add("hide");
+      setTimeout(() => preloader.remove(), 700);
+    }
+  }, 5000);
+});
